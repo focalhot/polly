@@ -179,4 +179,15 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: flutter test integration_test -d emulator-5554
+          # Maven Central occasionally answers GitHub runners with HTTP 429.
+          # Gradle caches partial downloads, so a short backoff usually lets
+          # the retry finish the remaining artifacts.
+          script: |
+            for attempt in 1 2 3; do
+              if flutter test integration_test -d emulator-5554; then
+                exit 0
+              fi
+              echo "::warning::Integration test failed (attempt $attempt/3), retrying in $((attempt * 30))s"
+              sleep "$((attempt * 30))"
+            done
+            exit 1
