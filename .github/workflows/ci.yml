@@ -172,6 +172,23 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Maven Central / the Gradle plugin portal occasionally answer GitHub
+      # runners with HTTP 429 or 404. Gradle then negative-caches the missing
+      # modules for 24h, so a plain retry fails instantly; clear that metadata
+      # cache between attempts.
+      - name: Build app (retry transient Maven failures)
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug; then
+              exit 0
+            fi
+            echo "::warning::Build failed (attempt $attempt/3); clearing Gradle's cached misses and retrying in $((attempt * 30))s"
+            (cd android && ./gradlew --stop) || true
+            rm -rf "$HOME"/.gradle/caches/modules-2/metadata-*
+            sleep "$((attempt * 30))"
+          done
+          exit 1
+
       - name: Run integration test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -179,8 +196,4 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          # Maven Central occasionally answers GitHub runners with HTTP 429.
-          # The action runs each newline as a separate `sh -c`, so keep the
-          # retry loop on one line. Gradle caches partial downloads, so a short
-          # backoff usually lets the retry finish the remaining artifacts.
-          script: for attempt in 1 2 3; do flutter test integration_test -d emulator-5554 && exit 0; echo "::warning::Integration test failed (attempt $attempt/3), retrying in $((attempt * 30))s"; sleep "$((attempt * 30))"; done; exit 1
+          script: flutter test integration_test -d emulator-5554
