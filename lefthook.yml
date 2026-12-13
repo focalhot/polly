@@ -1,0 +1,12 @@
+# Install once with `brew install lefthook && lefthook install` (or your package
+# manager). Hooks are skipped automatically when lefthook is not installed.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.dart"
+      run: fvm dart format --output=none --set-exit-if-changed {staged_files}
+    analyze:
+      run: fvm flutter analyze
+    test:
+      run: fvm flutter test --reporter=compact

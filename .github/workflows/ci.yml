@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format / Analyze / Test / Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Flutter version is read from FVM's config so CI and local dev agree.
+      - name: Read FVM-pinned Flutter version
+        id: fvm
+        shell: bash
+        run: echo "version=$(node -p "require('./.fvm/fvm_config.json').flutterSdkVersion")" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - run: flutter analyze
+
+      - name: Run tests with coverage
+        run: flutter test --coverage
+
+      - name: Enforce coverage threshold
+        run: dart run tool/check_coverage.dart 75
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: error
+
+  build-desktop:
+    name: Build ${{ matrix.name }}
+    needs: quality
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+            command: flutter build macos --debug
+          - os: ubuntu-latest
+            name: Linux
+            command: flutter build linux --debug
+          - os: windows-latest
+            name: Windows
+            command: flutter build windows --debug
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read FVM-pinned Flutter version
+        id: fvm
+        shell: bash
+        run: echo "version=$(node -p "require('./.fvm/fvm_config.json').flutterSdkVersion")" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config libgtk-3-dev \
+            libkeybinder-3.0-dev libblkid-dev liblzma-dev
+
+      - run: flutter pub get
+      - run: ${{ matrix.command }}
+
+  build-mobile:
+    name: Build ${{ matrix.name }}
+    needs: quality
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: Android
+            command: flutter build apk --debug
+          - os: macos-latest
+            name: iOS (no codesign)
+            command: flutter build ios --debug --no-codesign
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read FVM-pinned Flutter version
+        id: fvm
+        shell: bash
+        run: echo "version=$(node -p "require('./.fvm/fvm_config.json').flutterSdkVersion")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: ${{ matrix.command }}
+
+  integration-android:
+    name: Integration test (Android emulator)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read FVM-pinned Flutter version
+        id: fvm
+        shell: bash
+        run: echo "version=$(node -p "require('./.fvm/fvm_config.json').flutterSdkVersion")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run integration test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: flutter test integration_test -d emulator-5554

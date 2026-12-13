@@ -1,0 +1,29 @@
+# Flutter / Dart
+# FVM keeps the pinned SDK as a symlink; .fvm/fvm_config.json stays tracked.
+.fvm/flutter_sdk
+.dart_tool/
+.packages
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# Editors / OS
+.DS_Store
+.idea/
+.history
+
+# Temporary files
+**/*.tmp
+
+# Local secrets and signing material — never commit these
+.env
+.env.*
+*.pem
+*.p12
+*.p8
+*.keystore
+*.jks
+key.properties
+*.mobileprovision

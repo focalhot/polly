@@ -1,0 +1,5 @@
+{
+  // 让 Dart/Flutter 插件使用 FVM 固定的 SDK（见 .fvm/fvm_config.json）
+  "dart.flutterSdkPath": ".fvm/flutter_sdk",
+  "dart.sdkPath": ".fvm/flutter_sdk/bin/cache/dart-sdk"
+}

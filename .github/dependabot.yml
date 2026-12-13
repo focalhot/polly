@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    # These releases require a newer Flutter/Dart than the FVM pin (3.44.9 /
+    # Dart 3.12). Remove an entry after upgrading .fvm/fvm_config.json.
+    ignore:
+      - dependency-name: hotkey_manager
+        versions: [">=0.3.0"]
+      - dependency-name: window_manager
+        versions: [">=0.6.0"]
+      - dependency-name: launch_at_startup
+        versions: [">=0.6.0"]
+      - dependency-name: very_good_analysis
+        versions: [">=11.0.0"]
+    groups:
+      flutter-tooling:
+        patterns:
+          - very_good_analysis
+          - flutter_launcher_icons
+          - flutter_native_splash
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
