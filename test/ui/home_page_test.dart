@@ -46,7 +46,14 @@ void main() {
     await tester.pumpWidget(PollyApp(controller: controller));
 
     expect(find.text('Polly'), findsOneWidget);
-    expect(find.textContaining('分析剪贴板'), findsOneWidget);
+    // The hint text may also mention 分析剪贴板 on non-desktop platforms.
+    expect(
+      find.descendant(
+        of: find.byType(FilledButton),
+        matching: find.textContaining('分析剪贴板'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('粘贴英文后点'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
