@@ -6,19 +6,25 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:polly/controller.dart';
 import 'package:polly/core/config.dart';
 import 'package:polly/llm/chat_client.dart';
+import 'package:polly/services/autostart_service.dart';
 
 /// One OpenAI-style SSE chunk carrying [content].
 String sseDelta(String content) =>
     'data: {"choices":[{"delta":{"content":${jsonEncode(content)}}}]}\n\n';
 
-PollyController controllerWith(List<String> chunks) =>
+PollyController controllerWith(
+  List<String> chunks, {
+  AutostartService? autostart,
+}) =>
     PollyController(
+        autostart: autostart,
         clientFactory: (llm) => ChatClient(
           llm,
           clientFactory: () => MockClient.streaming(
@@ -174,7 +180,17 @@ void main() {
   });
 
   test('autostart failures surface in the error banner', () async {
-    final controller = controllerWith(['data: [DONE]\n\n']);
+    final controller = controllerWith(
+      ['data: [DONE]\n\n'],
+      autostart: AutostartService.withBackend(
+        (
+          isEnabled: () async => false,
+          enable: () async => throw MissingPluginException('no bridge'),
+          disable: () async => throw MissingPluginException('no bridge'),
+        ),
+        supported: true,
+      ),
+    );
     await controller.setAutostartEnabled(value: true);
     expect(controller.error, isNotNull);
     controller.dispose();
