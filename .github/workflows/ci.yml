@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The Flutter version is read from FVM's config so CI and local dev agree.
       - name: Read FVM-pinned Flutter version
@@ -71,7 +71,7 @@ jobs:
             name: Windows
             command: flutter build windows --debug
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read FVM-pinned Flutter version
         id: fvm
@@ -111,7 +111,7 @@ jobs:
             name: iOS (no codesign)
             command: flutter build ios --debug --no-codesign
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read FVM-pinned Flutter version
         id: fvm
@@ -139,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read FVM-pinned Flutter version
         id: fvm
