@@ -74,6 +74,13 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# hotkey_manager_linux guards two local variables behind a map lookup, so
+# clang cannot prove they are initialized. Keep those diagnostics as warnings
+# instead of failing the whole build under -Werror.
+if(TARGET hotkey_manager_linux_plugin AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  target_compile_options(hotkey_manager_linux_plugin
+    PRIVATE -Wno-error=sometimes-uninitialized)
+endif()
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
